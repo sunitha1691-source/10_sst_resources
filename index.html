@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resources Quiz Game - Fixed</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body{font-family:Arial;text-align:center;background:linear-gradient(45deg,#4b0082,#ff69b4);color:#fff;}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:20px;}
+.block{padding:15px;background:#fff;color:#000;border-radius:10px;cursor:pointer;font-weight:bold;}
+#quizBox{display:none;margin-top:20px;background:#fff;color:#000;padding:15px;border-radius:10px;width:60%;margin-left:auto;margin-right:auto;}
+button{padding:10px;margin:5px;border:none;border-radius:6px;cursor:pointer;}
+#timer{font-size:20px;color:yellow;margin-top:10px;}
+</style>
+</head>
+<body>
+<h1>🌍 Resources Quiz Block Game</h1>
+<div id="timer">Time: 60</div>
+<div id="grid"></div>
+<div id="quizBox">
+<h3 id="question"></h3>
+<div id="options"></div>
+<button onclick="submitAnswer()">Submit</button>
+</div>
+<canvas id="chart" width="400" height="200"></canvas>
+<div id="result"></div>
+
+<script>
+
+// FULL 40 REAL QUESTIONS
+const questions=[
+{q:"Which is a renewable resource?",o:["Solar","Coal","Petrol","Diesel"],a:0,exp:"Solar energy is renewable"},
+{q:"Coal is which type of resource?",o:["Non-renewable","Renewable","Human","Abiotic"],a:0,exp:"Coal takes millions of years"},
+{q:"Sustainable development means?",o:["Future safety","Only present","Waste","None"],a:0,exp:"It saves for future"},
+{q:"Which is biotic resource?",o:["Plants","Rocks","Water","Air"],a:0,exp:"Plants are living"},
+{q:"Which is abiotic resource?",o:["Water","Animals","Plants","Humans"],a:0,exp:"Water is non-living"},
+{q:"Human resource means?",o:["People","Animals","Plants","Machines"],a:0,exp:"Humans are resources"},
+{q:"Conservation means?",o:["Saving","Wasting","Using","Destroying"],a:0,exp:"Saving resources"},
+{q:"Example of non-renewable resource?",o:["Petrol","Sun","Wind","Water"],a:0,exp:"Petrol is limited"},
+{q:"Wind energy is?",o:["Renewable","Non-renewable","Human","None"],a:0,exp:"Wind is renewable"},
+{q:"Land is resource?",o:["Yes","No","Maybe","None"],a:0,exp:"Land is natural resource"},
+{q:"Which helps conservation?",o:["Reduce","Waste","Pollute","Burn"],a:0,exp:"Reduce saves resources"},
+{q:"3R stands for?",o:["Reduce Reuse Recycle","Run Rest Repeat","Read Write Learn","None"],a:0,exp:"3R concept"},
+{q:"Resource planning needed?",o:["Yes","No","Maybe","None"],a:0,exp:"Planning is essential"},
+{q:"Forest is resource?",o:["Yes","No","Maybe","None"],a:0,exp:"Forest is natural"},
+{q:"Which causes depletion?",o:["Overuse","Saving","Reuse","Recycle"],a:0,exp:"Overuse reduces resources"},
+{q:"Water conservation method?",o:["Rainwater harvesting","Wasting","Burning","None"],a:0,exp:"Rainwater saves water"},
+{q:"Soil erosion is?",o:["Loss of soil","Gain of soil","Water","None"],a:0,exp:"Soil loss"},
+{q:"Which prevents soil erosion?",o:["Plant trees","Cut trees","Burn","None"],a:0,exp:"Trees hold soil"},
+{q:"Which is exhaustible?",o:["Coal","Air","Sun","Wind"],a:0,exp:"Coal finishes"},
+{q:"Which is inexhaustible?",o:["Sun","Coal","Petrol","Gas"],a:0,exp:"Sun unlimited"},
+{q:"Dams help in?",o:["Water storage","Pollution","Waste","None"],a:0,exp:"Store water"},
+{q:"Industries depend on?",o:["Resources","Nothing","Air","None"],a:0,exp:"Need resources"},
+{q:"Sustainable means?",o:["Long lasting","Short","Temporary","None"],a:0,exp:"Long use"},
+{q:"Energy from sun?",o:["Solar","Thermal","Wind","Coal"],a:0,exp:"Solar energy"},
+{q:"Biogas comes from?",o:["Waste","Coal","Water","Air"],a:0,exp:"Organic waste"},
+{q:"Which is fossil fuel?",o:["Coal","Sun","Wind","Water"],a:0,exp:"Coal fossil"},
+{q:"Mining affects?",o:["Environment","Nothing","Air","None"],a:0,exp:"Damages nature"},
+{q:"Overgrazing causes?",o:["Soil erosion","Growth","Water","None"],a:0,exp:"Damages soil"},
+{q:"Afforestation means?",o:["Planting trees","Cutting","Burning","None"],a:0,exp:"Tree planting"},
+{q:"Deforestation means?",o:["Cutting trees","Planting","Saving","None"],a:0,exp:"Tree removal"},
+{q:"Resource management needed?",o:["Yes","No","Maybe","None"],a:0,exp:"Essential"},
+{q:"Global warming due to?",o:["Pollution","Clean air","Trees","None"],a:0,exp:"Pollution effect"},
+{q:"Which is capital resource?",o:["Machines","Air","Water","None"],a:0,exp:"Machines"},
+{q:"Which is human-made?",o:["Road","Forest","River","Air"],a:0,exp:"Road is man-made"},
+{q:"Which saves energy?",o:["Switch off","Keep on","Waste","None"],a:0,exp:"Energy saving"},
+{q:"Which pollutes water?",o:["Waste","Clean water","Trees","None"],a:0,exp:"Waste pollutes"},
+{q:"Reuse means?",o:["Use again","Throw","Burn","None"],a:0,exp:"Use again"},
+{q:"Recycle means?",o:["Convert waste","Burn","Throw","None"],a:0,exp:"Recycle waste"},
+{q:"Which is sustainable practice?",o:["Saving","Wasting","Destroy","None"],a:0,exp:"Saving is sustainable"},
+{q:"Earth resources are?",o:["Limited","Unlimited","None","Both"],a:0,exp:"Limited resources"}
+];
+
+let current=-1,answers=new Array(40).fill(null),time=60,timer;
+
+const grid=document.getElementById('grid');
+questions.forEach((_,i)=>{
+let b=document.createElement('div');b.className='block';b.innerText="Q"+(i+1);
+b.onclick=()=>startQ(i);
+grid.appendChild(b);
+});
+
+function startQ(i){
+current=i;document.getElementById('quizBox').style.display='block';
+let q=questions[i];
+document.getElementById('question').innerText=q.q;
+let optHTML='';
+q.o.forEach((opt,idx)=>{optHTML+=`<button onclick="select(${idx})">${opt}</button>`});
+document.getElementById('options').innerHTML=optHTML;
+startTimer();
+}
+
+let selected=null;
+function select(i){selected=i;}
+
+function startTimer(){
+time=60;clearInterval(timer);
+timer=setInterval(()=>{
+time--;document.getElementById('timer').innerText="Time: "+time;
+if(time<=0){clearInterval(timer);answers[current]=null;alert("Time up!");document.getElementById('quizBox').style.display='none';}
+},1000);
+}
+
+function submitAnswer(){
+clearInterval(timer);
+answers[current]=selected;
+document.getElementById('quizBox').style.display='none';
+selected=null;
+}
+
+function finish(){
+let correct=0,wrong=0,un=0;
+questions.forEach((q,i)=>{
+if(answers[i]==null)un++;
+else if(answers[i]==q.a)correct++;
+else wrong++;
+});
+
+new Chart(document.getElementById('chart'),{
+type:'bar',
+data:{labels:['Correct','Wrong','Unanswered'],datasets:[{data:[correct,wrong,un]}]}
+});
+
+let review="";
+questions.forEach((q,i)=>{
+review+=`Q${i+1}: ${q.q}\nCorrect: ${q.o[q.a]}\nExplanation: ${q.exp}\n\n`;
+});
+
+document.getElementById('result').innerText=`Score: ${correct}/40\n\n${review}\n🌍 Fact: Sustainable development ensures resources for future generations!`;
+}
+
+let finishBtn=document.createElement('button');
+finishBtn.innerText="Submit Quiz";
+finishBtn.onclick=finish;
+document.body.appendChild(finishBtn);
+
+</script>
+</body>
+</html>
